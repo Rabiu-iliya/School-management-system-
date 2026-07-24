@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Subjects - School Management</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand"><a href="index.html" style="color:inherit;text-decoration:none">School Management</a> › Subjects</div>
+    <div class="actions">
+      <button id="btnAdd">+ Add subject</button>
+      <span id="userInfo" style="margin-left:12px;color:#444"></span>
+      <button id="btnLogout" style="background:#ff5b5b;margin-left:8px">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <label>Filter by class:
+      <select id="classFilter"><option value="">All</option></select>
+    </label>
+    <table id="subjectsTable">
+      <thead><tr><th>Name</th><th>Class</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </main>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="modalTitle">Add Subject</h3>
+      <form id="form">
+        <input type="hidden" id="id" name="id">
+        <label>Name<input id="name" name="name" required></label>
+        <label>Class<select id="class_id" name="class_id"><option value="">-- Select --</option></select></label>
+        <div class="modal-actions">
+          <button type="button" id="cancel">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (async function(){
+      const s = await (await fetch("api/session.php")).json();
+      if(!s.logged_in){ window.location.href="login.html"; return; }
+      document.getElementById("userInfo").textContent = s.user.full_name ? (s.user.full_name + " ("+s.user.role+")") : s.user.username;
+      document.getElementById("btnLogout").addEventListener("click

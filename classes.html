@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Classes - School Management</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand"><a href="index.html" style="color:inherit;text-decoration:none">School Management</a> › Classes</div>
+    <div class="actions">
+      <button id="btnAdd">+ Add class</button>
+      <span id="userInfo" style="margin-left:12px;color:#444"></span>
+      <button id="btnLogout" style="background:#ff5b5b;margin-left:8px">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <table id="classesTable">
+      <thead><tr><th>Name</th><th>Created</th><th>Actions</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </main>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="modalTitle">Add Class</h3>
+      <form id="form">
+        <input type="hidden" id="id" name="id">
+        <label>Name<input id="name" name="name" required></label>
+        <div class="modal-actions">
+          <button type="button" id="cancel">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // session check
+    (async function(){
+      const r = await fetch("api/session.php"); const j = await r.json();
+      if(!j.logged_in) { window.location.href="login.html"; return; }
+      document.getElementById("userInfo").textContent = j.user.full_name ? (j.user.full_name + " ("+j.user.role+")") : j.user.username;
+      document.getElementById("btnLogout").addEventListener("click", async ()=>{ await fetch("api/logout.php",{method:"POST"}); window.location.href="login.html"; });
+      // load classes
+      const tbody = document.querySelector("#classesTable tbody");
+      async function load(){
+        const res = await fetch("api/classes.php"); const json = await res.json();
+        tbody.innerHTML = "";
+        if(json.success){
+          json.data.forEach(c=>{
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>${escapeHtml(c.name)}</td><td>${escapeHtml(c.created_at)}</td>
+              <td><button data-id="${c.id}" class="edit">Edit</button> <button data-id="${c.id}" class="del">Delete</button></td>`;
+            tbody.appendChild(tr);
+          });
+        }
+      }
+      function escapeHtml(s){ if(!s) return ""; return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+      await load();
+
+      document.getElementById("btnAdd").addEventListener("click", ()=>{
+        document.getElementById("modalTitle").textContent="Add Class";
+        document.getElementById("form").reset();
+        document.getElementById("id").value='';
+        document.getElementById("modal").classList.remove('hidden');
+      });
+      document.getElementById("cancel").addEventListener("click", ()=> document.getElementById("modal").classList.add('hidden'));
+
+      document.getElementById("form").addEventListener("submit", async (e)=>{
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const id = fd.get("id");
+        fd.append("action", id ? "update" : "create");
+        if (id) fd.append("id", id);
+        const res = await fetch("api/classes.php", {method:"POST", body:fd});
+        const j2 = await res.json();
+        if(j2.success){ document.getElementById("modal").classList.add('hidden'); load(); } else alert(j2.error || "Error");
+      });
+
+      tbody.addEventListener("click", async (e)=>{
+        if(e.target.classList.contains("edit")){
+          const id = e.target.dataset.id;
+          const rows = (await (await fetch("api/classes.php")).json()).data;
+          const c = rows.find(r=>String(r.id)===String(id));
+          if(!c) return;
+          document.getElementById("modalTitle").textContent="Edit Class";
+          document.getElementById("id").value = c.id;
+          document.getElementById("name").value = c.name;
+          document.getElementById("modal").classList.remove('hidden');
+        }
+        if(e.target.classList.contains("del")){
+          if(!confirm("Delete this class?")) return;
+          const fd = new FormData(); fd.append("action","delete"); fd.append("id", e.target.dataset.id);
+          const r = await fetch("api/classes.php", {method:"POST", body:fd});
+          const j = await r.json();
+          if(j.success) load(); else alert(j.error || "Delete failed");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

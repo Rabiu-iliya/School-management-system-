@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>School Management - Students</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">School Management</div>
+    <div class="actions">
+      <input id="search" placeholder="Search students..." />
+      <button id="btnAdd">+ Add student</button>
+      <span id="userInfo" style="margin-left:12px;color:#444"></span>
+      <button id="btnLogout" style="background:#ff5b5b;margin-left:8px">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section>
+      <table id="studentsTable">
+        <thead>
+          <tr><th>Adm No</th><th>Name</th><th>Class</th><th>Parent</th><th>Actions</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Modal (unchanged) -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="modalTitle">Add Student</h3>
+      <form id="studentForm">
+        <input type="hidden" name="id" id="studentId">
+        <label>Admission No<input name="admission_no" id="admission_no" required></label>
+        <label>First name<input name="first_name" id="first_name" required></label>
+        <label>Last name<input name="last_name" id="last_name"></label>
+        <label>DOB<input type="date" name="dob" id="dob"></label>
+        <label>Gender
+          <select name="gender" id="gender">
+            <option value="M">M</option><option value="F">F</option><option value="Other">Other</option>
+          </select>
+        </label>
+        <label>Class<select name="class_id" id="class_id">
+          <option value="">-- Select --</option>
+        </select></label>
+        <label>Parent contact<input name="parent_contact" id="parent_contact"></label>
+        <label>Address<textarea name="address" id="address"></textarea></label>
+
+        <div class="modal-actions">
+          <button type="button" id="btnCancel">Cancel</button>
+          <button type="submit" id="btnSave">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Immediately check session — if not logged in redirect to login page.
+    (async function(){
+      try {
+        const r = await fetch("api/session.php");
+        const j = await r.json();
+        if (!j.logged_in) {
+          window.location.href = "login.html";
+          return;
+        }
+        // show user info
+        const userInfo = document.getElementById("userInfo");
+        userInfo.textContent = j.user.full_name ? (j.user.full_name + " (" + j.user.role + ")") : j.user.username;
+        // wire logout
+        document.getElementById("btnLogout").addEventListener("click", async ()=>{
+          await fetch("api/logout.php", { method: "POST" }).catch(()=>null);
+          window.location.href = "login.html";
+        });
+      } catch(e) {
+        window.location.href = "login.html";
+      }
+    })();
+  </script>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
